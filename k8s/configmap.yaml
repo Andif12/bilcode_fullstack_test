@@ -5,9 +5,13 @@ metadata:
 data:
   APP_ENV: "production"
   APP_PORT: "8000"
+
+  DB_CONNECTION: "mysql"
+
   DB_HOST: "db"
   DB_PORT: "3306"
   DB_DATABASE: "bilcode_projectpulse"
+
   LLM_PROVIDER: "gemini"
   LLM_MODEL: "gemini-1.5-flash"
   LLM_TIMEOUT_MS: "10000"

@@ -20,6 +20,8 @@ import {
   CheckSquare
 } from 'lucide-react';
 
+import { useAuth } from '@/context/AuthContext';
+
 interface Client {
   name: string;
   company: string;
@@ -67,9 +69,16 @@ interface Member {
 }
 
 export default function ProjectDetailsPage() {
+  const { user, isLoading: authLoading } = useAuth();
   const params = useParams();
   const router = useRouter();
   const projectId = params ? (Array.isArray(params.id) ? params.id[0] : params.id) : '';
+
+  useEffect(() => {
+    if (!authLoading && user && user.role !== 'admin') {
+      router.replace('/dashboard');
+    }
+  }, [user, authLoading, router]);
 
   const [project, setProject] = useState<Project | null>(null);
   const [tasks, setTasks] = useState<Task[]>([]);

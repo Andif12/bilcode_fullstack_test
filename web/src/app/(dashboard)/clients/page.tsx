@@ -2,6 +2,8 @@
 
 import React, { useState, useEffect } from 'react';
 import api from '@/services/api';
+import { useRouter } from 'next/navigation';
+import { useAuth } from '@/context/AuthContext';
 import { Users, Search, Plus, Edit2, Trash2, X, Loader2, ChevronLeft, ChevronRight } from 'lucide-react';
 
 interface Client {
@@ -19,6 +21,15 @@ interface PaginationMeta {
 }
 
 export default function ClientsPage() {
+  const { user, isLoading: authLoading } = useAuth();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (!authLoading && user && user.role !== 'admin') {
+      router.replace('/dashboard');
+    }
+  }, [user, authLoading, router]);
+
   const [clients, setClients] = useState<Client[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

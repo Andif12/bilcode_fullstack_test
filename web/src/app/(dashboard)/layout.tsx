@@ -34,12 +34,17 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     return null; // Route guard in AuthContext will redirect to /login
   }
 
-  const navItems = [
-    { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
-    { name: 'Clients', href: '/clients', icon: Users },
-    { name: 'Projects', href: '/projects', icon: Briefcase },
-    { name: 'Tasks', href: '/tasks', icon: CheckSquare },
-  ];
+  const navItems = user.role === 'admin'
+    ? [
+        { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
+        { name: 'Clients', href: '/clients', icon: Users },
+        { name: 'Projects', href: '/projects', icon: Briefcase },
+        { name: 'Tasks', href: '/tasks', icon: CheckSquare },
+      ]
+    : [
+        { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
+        { name: 'Tasks', href: '/tasks', icon: CheckSquare },
+      ];
 
   return (
     <div className="min-h-screen flex bg-slate-950 text-slate-100">

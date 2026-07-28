@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import api from '@/services/api';
+import { useAuth } from '@/context/AuthContext';
 import { 
   CheckSquare, 
   Plus, 
@@ -47,6 +48,7 @@ interface Task {
 }
 
 export default function TasksPage() {
+  const { user } = useAuth();
   const [tasks, setTasks] = useState<Task[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
   const [members, setMembers] = useState<Member[]>([]);
@@ -76,22 +78,49 @@ export default function TasksPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const fetchData = async () => {
+    if (!user) return;
     setIsLoading(true);
     setError(null);
     try {
       const params: any = { per_page: 100 }; // Fetch up to 100 for Kanban
       if (filterProject) params.project_id = filterProject;
-      if (filterAssignee) params.assignee_id = filterAssignee;
+      if (filterAssignee) {
+        params.assignee_id = filterAssignee;
+      } else if (user.role === 'member') {
+        // Default member view to their own assigned tasks
+        params.assignee_id = user.id;
+      }
 
-      const [tasksRes, projectsRes, membersRes] = await Promise.all([
+      // Fetch tasks and members list (which are accessible by members and admins)
+      const [tasksRes, membersRes] = await Promise.all([
         api.get('/api/tasks', { params }),
-        api.get('/api/projects?per_page=100'),
         api.get('/api/members'),
       ]);
 
-      setTasks(tasksRes.data.data || []);
-      setProjects(projectsRes.data.data || []);
+      const fetchedTasks = tasksRes.data.data || [];
+      setTasks(fetchedTasks);
       setMembers(membersRes.data || []);
+
+      // Role-aware project list compilation
+      let projectsData = [];
+      if (user.role === 'admin') {
+        const projectsRes = await api.get('/api/projects?per_page=100');
+        projectsData = projectsRes.data.data || [];
+      } else {
+        // Members don't have access to GET /api/projects, so we extract 
+        // unique projects directly from their retrieved tasks.
+        const uniqueProjectsMap: { [key: number]: any } = {};
+        fetchedTasks.forEach((t: any) => {
+          if (t.project) {
+            uniqueProjectsMap[t.project.id] = {
+              id: t.project.id,
+              name: t.project.name
+            };
+          }
+        });
+        projectsData = Object.values(uniqueProjectsMap);
+      }
+      setProjects(projectsData);
     } catch (err) {
       console.error('Failed to load tasks data:', err);
       setError('Could not retrieve task specifications.');
@@ -102,7 +131,7 @@ export default function TasksPage() {
 
   useEffect(() => {
     fetchData();
-  }, [filterProject, filterAssignee]);
+  }, [filterProject, filterAssignee, user]);
 
   // Drag and Drop handlers
   const handleDragStart = (e: React.DragEvent, id: number) => {
@@ -251,14 +280,16 @@ export default function TasksPage() {
           </p>
         </div>
 
-        <button
-          onClick={handleOpenAddModal}
-          disabled={projects.length === 0}
-          className="inline-flex items-center justify-center gap-2 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-semibold py-2.5 px-4 rounded-xl shadow-lg active:scale-[0.98] transition-all cursor-pointer text-sm self-start sm:self-center disabled:opacity-50"
-        >
-          <Plus className="w-4 h-4" />
-          Create Task
-        </button>
+        {user?.role === 'admin' && (
+          <button
+            onClick={handleOpenAddModal}
+            disabled={projects.length === 0}
+            className="inline-flex items-center justify-center gap-2 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-semibold py-2.5 px-4 rounded-xl shadow-lg active:scale-[0.98] transition-all cursor-pointer text-sm self-start sm:self-center disabled:opacity-50"
+          >
+            <Plus className="w-4 h-4" />
+            Create Task
+          </button>
+        )}
       </div>
 
       {/* Filters */}
@@ -386,20 +417,22 @@ export default function TasksPage() {
                                 {task.estimated_effort}
                               </span>
                             )}
-                            <div className="flex gap-1">
-                              <button
-                                onClick={() => handleOpenEditModal(task)}
-                                className="p-1 rounded bg-slate-950 border border-slate-850 hover:border-purple-500/30 text-slate-500 hover:text-purple-400 transition-all cursor-pointer"
-                              >
-                                <Edit2 className="w-3 h-3" />
-                              </button>
-                              <button
-                                onClick={() => handleDeleteTask(task.id)}
-                                className="p-1 rounded bg-slate-950 border border-slate-850 hover:border-red-500/30 text-slate-500 hover:text-red-400 transition-all cursor-pointer"
-                              >
-                                <Trash2 className="w-3 h-3" />
-                              </button>
-                            </div>
+                            {user?.role === 'admin' && (
+                              <div className="flex gap-1">
+                                <button
+                                  onClick={() => handleOpenEditModal(task)}
+                                  className="p-1 rounded bg-slate-950 border border-slate-850 hover:border-purple-500/30 text-slate-500 hover:text-purple-400 transition-all cursor-pointer"
+                                >
+                                  <Edit2 className="w-3 h-3" />
+                                </button>
+                                <button
+                                  onClick={() => handleDeleteTask(task.id)}
+                                  className="p-1 rounded bg-slate-950 border border-slate-850 hover:border-red-500/30 text-slate-500 hover:text-red-400 transition-all cursor-pointer"
+                                >
+                                  <Trash2 className="w-3 h-3" />
+                                </button>
+                              </div>
+                            )}
                           </div>
                         </div>
                       </div>
