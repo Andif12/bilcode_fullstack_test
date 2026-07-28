@@ -1,0 +1,46 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: projectpulse-db
+  labels:
+    app: projectpulse-db
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: projectpulse-db
+  template:
+    metadata:
+      labels:
+        app: projectpulse-db
+    spec:
+      containers:
+        - name: mysql
+          image: mysql:8.0
+          ports:
+            - containerPort: 3306
+          env:
+            - name: MYSQL_DATABASE
+              value: bilcode_projectpulse
+            - name: MYSQL_USER
+              valueFrom:
+                secretKeyRef:
+                  name: projectpulse-secret
+                  key: DB_USERNAME
+            - name: MYSQL_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: projectpulse-secret
+                  key: DB_PASSWORD
+            - name: MYSQL_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: projectpulse-secret
+                  key: DB_ROOT_PASSWORD
+          volumeMounts:
+            - name: db-persistent-storage
+              mountPath: /var/lib/mysql
+      volumes:
+        - name: db-persistent-storage
+          persistentVolumeClaim:
+            claimName: projectpulse-db-pvc
