@@ -182,7 +182,4 @@ Ensure database seeders are run (`php artisan db:seed`). The database contains t
 *   **AI Task Breakdown fails**: If Gemini API returns rate limits, key warnings, or connection drops, the system falls back to a regex keyword scanner to build tasks automatically.
 
 ---
-
-## 10. Portfolio & Contact
-*   **Portfolio URL**: `[Insert Portfolio/GitHub URL here]`
-*   **Candidate Email**: `[Insert Contact Information here]`
+[Video demo](https://drive.google.com/drive/folders/1gO_QCjQD-CXgLB2yqzgMjU-XVJ2NCGSL?usp=sharing)
