@@ -128,6 +128,13 @@ erDiagram
 
 ---
 
-## 8. Trade-off & Keterbatasan
-- **Time Logs & History**: Simplified time log statistics tracking.
-- **Real-time Notifications**: Implemented backend-driven database notifications. Polling is used in place of WebSockets due to time constraints.
+## 8. Real-time In-App Notifications
+We implemented a lightweight database-driven notification framework:
+- **Notification Schema**: A dedicated `notifications` table tracks `user_id`, `title`, `content`, `is_read`, and standard timestamps.
+- **Trigger - Task Assignment**: When a task is created (`storeProjectTask`) or updated (`update`) and assigned to a member, the system automatically triggers `Notification::create`.
+- **Trigger - Deadline H-1 Warning**: When checking notifications via `GET /api/notifications`, the system dynamically scans for tasks assigned to the current member due tomorrow (H-1). It auto-generates a warning notification if one does not exist yet.
+- **Front-end Integration**: The Ionic mobile app displays a notification bell and badge count in the dashboard header. Clicking the bell opens a modal listing all notifications and allows users to mark them as read.
+
+## 9. Trade-offs & Limitations
+- **WebSockets vs Polling**: Polling was selected over WebSockets for notification state synchronization to ensure maximum compatibility with simple PHP/Apache hosting and docker runtime environments.
+- **Time Logs & History**: Simplified time log tracking where logs are scoped per task and user.
