@@ -31,6 +31,14 @@ class TaskResource extends JsonResource
             'estimated_effort' => $this->estimated_effort,
             'deadline' => $this->deadline?->toDateString(),
             'status' => $this->status,
+            'time_logs' => $this->timeLogs ? $this->timeLogs->map(function ($log) {
+                return [
+                    'id' => $log->id,
+                    'hours_logged' => $log->hours_logged,
+                    'notes' => $log->notes,
+                    'logged_at' => $log->logged_at?->toDateString() ?? $log->created_at?->toDateString(),
+                ];
+            }) : [],
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
         ];

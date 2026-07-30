@@ -6,6 +6,7 @@ use App\Models\Client;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
+use App\Models\Notification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Carbon\Carbon;
 use Tests\TestCase;
@@ -198,6 +199,96 @@ class BackendEndpointsTest extends TestCase
     {
         $this->actingAs($this->member)
             ->getJson('/api/dashboard/summary')
+            ->assertStatus(403);
+    }
+
+    public function test_admin_can_view_any_task(): void
+    {
+        $otherMember = User::factory()->create();
+        $task = Task::factory()->create([
+            'project_id' => $this->project->id,
+            'assignee_id' => $otherMember->id
+        ]);
+
+        $this->actingAs($this->admin)
+            ->getJson("/api/tasks/{$task->id}")
+            ->assertStatus(200)
+            ->assertJsonFragment(['id' => $task->id]);
+    }
+
+    public function test_member_can_view_own_task(): void
+    {
+        $task = Task::factory()->create([
+            'project_id' => $this->project->id,
+            'assignee_id' => $this->member->id
+        ]);
+
+        $this->actingAs($this->member)
+            ->getJson("/api/tasks/{$task->id}")
+            ->assertStatus(200)
+            ->assertJsonFragment(['id' => $task->id]);
+    }
+
+    public function test_member_cannot_view_others_task(): void
+    {
+        $otherMember = User::factory()->create();
+        $task = Task::factory()->create([
+            'project_id' => $this->project->id,
+            'assignee_id' => $otherMember->id
+        ]);
+
+        $this->actingAs($this->member)
+            ->getJson("/api/tasks/{$task->id}")
+            ->assertStatus(403);
+    }
+
+    public function test_user_can_get_notifications(): void
+    {
+        Notification::create([
+            'user_id' => $this->member->id,
+            'title' => 'Test Notification',
+            'content' => 'Notification content detail',
+            'is_read' => false
+        ]);
+
+        $this->actingAs($this->member)
+            ->getJson('/api/notifications')
+            ->assertStatus(200)
+            ->assertJsonCount(1)
+            ->assertJsonFragment(['title' => 'Test Notification']);
+    }
+
+    public function test_user_can_mark_notification_as_read(): void
+    {
+        $notification = Notification::create([
+            'user_id' => $this->member->id,
+            'title' => 'Test Notification',
+            'content' => 'Notification content detail',
+            'is_read' => false
+        ]);
+
+        $this->actingAs($this->member)
+            ->postJson("/api/notifications/{$notification->id}/read")
+            ->assertStatus(200);
+
+        $this->assertDatabaseHas('notifications', [
+            'id' => $notification->id,
+            'is_read' => true
+        ]);
+    }
+
+    public function test_user_cannot_mark_others_notification_as_read(): void
+    {
+        $otherUser = User::factory()->create();
+        $notification = Notification::create([
+            'user_id' => $otherUser->id,
+            'title' => 'Test Notification',
+            'content' => 'Notification content detail',
+            'is_read' => false
+        ]);
+
+        $this->actingAs($this->member)
+            ->postJson("/api/notifications/{$notification->id}/read")
             ->assertStatus(403);
     }
 }

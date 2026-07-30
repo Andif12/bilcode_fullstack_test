@@ -6,6 +6,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\TaskController;
 use App\Http\Controllers\TimeLogController;
+use App\Http\Controllers\NotificationController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -54,10 +55,17 @@ Route::middleware('auth:sanctum')->group(function () {
         // View and filter tasks
         Route::get('/tasks', [TaskController::class, 'index']);
         
+        // View task details
+        Route::get('/tasks/{task}', [TaskController::class, 'show']);
+        
         // Update task status (Member/All)
         Route::patch('/tasks/{task}/status', [TaskController::class, 'updateStatus']);
         
         // Add progress / work log to a task
         Route::post('/tasks/{task}/time-logs', [TimeLogController::class, 'store']);
+        
+        // Notifications list and action
+        Route::get('/notifications', [NotificationController::class, 'index']);
+        Route::post('/notifications/{notification}/read', [NotificationController::class, 'markAsRead']);
     });
 });

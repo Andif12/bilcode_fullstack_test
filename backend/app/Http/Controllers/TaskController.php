@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 
 use App\Models\Task;
 use App\Models\Project;
+use App\Models\Notification;
 use App\Http\Resources\TaskResource;
 
 class TaskController extends Controller
@@ -64,6 +65,15 @@ class TaskController extends Controller
         $validated['project_id'] = $project->id;
         $task = Task::create($validated);
 
+        if ($task->assignee_id) {
+            Notification::create([
+                'user_id' => $task->assignee_id,
+                'title' => 'New Task Assigned',
+                'content' => "You have been assigned to the task: '{$task->title}' in project '{$project->name}'.",
+                'is_read' => false,
+            ]);
+        }
+
         return new TaskResource($task->load(['project', 'assignee']));
     }
 
@@ -72,7 +82,12 @@ class TaskController extends Controller
      */
     public function show(Task $task)
     {
-        return new TaskResource($task->load(['project', 'assignee']));
+        $user = auth()->user();
+        if ($user->role !== 'admin' && $task->assignee_id !== $user->id) {
+            abort(403, 'Access denied. You are not authorized to view this task.');
+        }
+
+        return new TaskResource($task->load(['project', 'assignee', 'timeLogs']));
     }
 
     /**
@@ -90,7 +105,17 @@ class TaskController extends Controller
             'status' => 'sometimes|required|string|in:todo,in_progress,review,done',
         ]);
 
+        $oldAssigneeId = $task->assignee_id;
         $task->update($validated);
+
+        if ($task->assignee_id && $task->assignee_id !== $oldAssigneeId) {
+            Notification::create([
+                'user_id' => $task->assignee_id,
+                'title' => 'New Task Assigned',
+                'content' => "You have been assigned to the task: '{$task->title}' in project '{$task->project->name}'.",
+                'is_read' => false,
+            ]);
+        }
 
         return new TaskResource($task->load(['project', 'assignee']));
     }

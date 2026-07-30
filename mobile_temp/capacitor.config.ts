@@ -1,0 +1,10 @@
+const config = {
+  appId: 'io.ionic.starter',
+  appName: 'ionic-app-base',
+  webDir: 'dist',
+  server: {
+    androidScheme: 'https'
+  }
+};
+
+export default config;
