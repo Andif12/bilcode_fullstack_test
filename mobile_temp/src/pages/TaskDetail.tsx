@@ -23,7 +23,8 @@ import {
   IonLabel,
   IonList,
   IonText,
-  IonListHeader
+  IonListHeader,
+  useIonViewWillEnter
 } from '@ionic/react';
 import {
   timeOutline,
@@ -66,6 +67,10 @@ const TaskDetail: React.FC = () => {
       setLoading(false);
     }
   }, [id]);
+
+  useIonViewWillEnter(() => {
+    fetchTaskDetails();
+  });
 
   useEffect(() => {
     fetchTaskDetails();

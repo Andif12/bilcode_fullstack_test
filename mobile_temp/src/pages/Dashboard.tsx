@@ -25,6 +25,7 @@ import {
   IonToast,
   IonModal,
   IonBadge,
+  useIonViewWillEnter,
   RefresherEventDetail
 } from '@ionic/react';
 import {
@@ -129,6 +130,11 @@ const Dashboard: React.FC = () => {
       console.error('Failed to mark notification as read:', error);
     }
   };
+
+  useIonViewWillEnter(() => {
+    fetchTasks();
+    fetchNotifications();
+  });
 
   useEffect(() => {
     fetchTasks();

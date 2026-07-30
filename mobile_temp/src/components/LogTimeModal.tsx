@@ -61,6 +61,10 @@ export const LogTimeModal: React.FC<LogTimeModalProps> = ({
 
     setSubmitting(true);
     try {
+      // 1. Verify task existence first (avoids submitting stale IDs after db reseed)
+      await apiService.get(`/tasks/${taskId}`);
+
+      // 2. Perform time logging post
       await apiService.post(`/tasks/${taskId}/time-logs`, {
         hours_logged: hoursNum,
         notes: notes.trim() || null,
@@ -75,8 +79,17 @@ export const LogTimeModal: React.FC<LogTimeModalProps> = ({
       }, 500);
     } catch (error: any) {
       console.error('Error logging time:', error);
-      setToastMessage(error.message || 'Failed to log progress. Please try again.');
-      setShowToast(true);
+      if (error.status === 404) {
+        setToastMessage('Task not found. The database may have been reset. Redirecting...');
+        setShowToast(true);
+        setTimeout(() => {
+          onClose();
+          window.location.href = '/dashboard';
+        }, 2000);
+      } else {
+        setToastMessage(error.message || 'Failed to log progress. Please try again.');
+        setShowToast(true);
+      }
     } finally {
       setSubmitting(false);
     }
