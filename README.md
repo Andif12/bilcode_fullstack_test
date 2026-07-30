@@ -134,13 +134,19 @@ The mobile application is located in the `mobile_temp/` directory, designed for 
 
 Use these seeder credentials to log in:
 - **Role: admin (Project Manager)**:
-  - **Email**: `admin@example.com`
+  - **Email**: `admin@example.com` or `admin2@example.com`
   - **Password**: `password`
 - **Role: member (Developer)**:
   - **Email**: `dev@example.com`
   - **Password**: `password`
 - **Role: member (Designer)**:
   - **Email**: `designer@example.com`
+  - **Password**: `password`
+- **Role: member (Frontend Developer)**:
+  - **Email**: `frontend@example.com`
+  - **Password**: `password`
+- **Role: member (Backend Developer)**:
+  - **Email**: `backend@example.com`
   - **Password**: `password`
 
 ---
